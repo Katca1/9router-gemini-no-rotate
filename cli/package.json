@@ -2,6 +2,14 @@
   "name": "9router",
   "version": "0.6.3",
   "description": "9Router CLI - Start and manage 9Router server",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Katca1/9router-gemini-no-rotate.git"
+  },
+  "homepage": "https://github.com/Katca1/9router-gemini-no-rotate#readme",
+  "bugs": {
+    "url": "https://github.com/Katca1/9router-gemini-no-rotate/issues"
+  },
   "bin": {
     "9router": "./cli.js"
   },
