@@ -36,13 +36,19 @@ jobs:
       - name: Build CLI package
         run: npm --prefix cli run build
 
-      - name: Set scoped name and unique version
+      # Override with a repository variable NPM_PACKAGE (Settings → Secrets and
+      # variables → Actions → Variables) if you want a different published name.
+      # Unscoped by default so publishing never depends on an npm scope existing.
+      - name: Set package name and unique version
         working-directory: cli
+        env:
+          NPM_PACKAGE: ${{ vars.NPM_PACKAGE }}
         run: |
+          PKG="${NPM_PACKAGE:-9router-katca1}"
           BASE_VERSION=$(node -p "require('./package.json').version.split('-')[0]")
-          npm pkg set name="@katca1/9router"
+          npm pkg set name="$PKG"
           npm pkg set version="${BASE_VERSION}-katca1.${GITHUB_RUN_NUMBER}"
-          node -p "require('./package.json').name + '@' + require('./package.json').version"
+          echo "Publishing $PKG@$(node -p "require('./package.json').version")"
 
       # When a Trusted Publisher is configured, npm CLI uses OIDC and ignores the
       # token. NPM_TOKEN is only needed for the very first bootstrap publish,
