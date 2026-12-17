@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write # required for npm Trusted Publishing (OIDC)
 
 jobs:
   publish:
@@ -20,33 +21,22 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false
 
-      - name: Check npm token
-        id: token
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "has_token=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::NPM_TOKEN secret is not set — skipping publish."
-          else
-            echo "has_token=true" >> "$GITHUB_OUTPUT"
-          fi
+      # Trusted Publishing needs npm >= 11.5.1
+      - name: Upgrade npm
+        run: npm install -g npm@latest && npm --version
 
       - name: Install app dependencies
-        if: steps.token.outputs.has_token == 'true'
         run: npm install --no-audit --no-fund
 
       - name: Install CLI dependencies
-        if: steps.token.outputs.has_token == 'true'
         run: npm install --prefix cli --no-audit --no-fund
 
       - name: Build CLI package
-        if: steps.token.outputs.has_token == 'true'
         run: npm --prefix cli run build
 
       - name: Set scoped name and unique version
-        if: steps.token.outputs.has_token == 'true'
         working-directory: cli
         run: |
           BASE_VERSION=$(node -p "require('./package.json').version.split('-')[0]")
@@ -54,8 +44,11 @@ jobs:
           npm pkg set version="${BASE_VERSION}-katca1.${GITHUB_RUN_NUMBER}"
           node -p "require('./package.json').name + '@' + require('./package.json').version"
 
+      # When a Trusted Publisher is configured, npm CLI uses OIDC and ignores the
+      # token. NPM_TOKEN is only needed for the very first bootstrap publish,
+      # because npm cannot attach a Trusted Publisher to a package that does not
+      # exist yet. Delete the secret after the first successful publish.
       - name: Publish to npm
-        if: steps.token.outputs.has_token == 'true'
         working-directory: cli
         run: npm publish --access public --tag latest
         env:
