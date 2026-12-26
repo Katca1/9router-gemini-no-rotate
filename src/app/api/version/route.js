@@ -1,7 +1,7 @@
 import https from "https";
 import pkg from "../../../../package.json" with { type: "json" };
 
-const NPM_PACKAGE_NAME = "9router";
+const NPM_PACKAGE_NAME = "9router-katca1";
 const VERSION_CACHE_TTL_MS = 3600000; // cache npm latest lookup for 1h
 
 // Survive hot reload; one cache per process
@@ -31,11 +31,35 @@ function fetchLatestVersion() {
 }
 
 function compareVersions(a, b) {
-  const pa = a.split(".").map(Number);
-  const pb = b.split(".").map(Number);
+  // Compare semver-style versions including prerelease suffixes such as
+  // "0.6.5-katca1.7" (this fork publishes prerelease builds).
+  const parse = (v) => {
+    const [core, ...rest] = String(v).split("-");
+    return { core: core.split(".").map(Number), pre: rest.join("-") };
+  };
+  const pa = parse(a);
+  const pb = parse(b);
   for (let i = 0; i < 3; i++) {
-    if (pa[i] > pb[i]) return 1;
-    if (pa[i] < pb[i]) return -1;
+    const x = pa.core[i] || 0;
+    const y = pb.core[i] || 0;
+    if (x > y) return 1;
+    if (x < y) return -1;
+  }
+  // A version without prerelease is newer than one with a prerelease.
+  if (!pa.pre && pb.pre) return 1;
+  if (pa.pre && !pb.pre) return -1;
+  if (pa.pre === pb.pre) return 0;
+  const sa = pa.pre.split(".");
+  const sb = pb.pre.split(".");
+  for (let i = 0; i < Math.max(sa.length, sb.length); i++) {
+    if (sa[i] === undefined) return -1;
+    if (sb[i] === undefined) return 1;
+    const na = /^\d+$/.test(sa[i]) ? Number(sa[i]) : sa[i];
+    const nb = /^\d+$/.test(sb[i]) ? Number(sb[i]) : sb[i];
+    if (na === nb) continue;
+    if (typeof na === "number" && typeof nb !== "number") return -1;
+    if (typeof na !== "number" && typeof nb === "number") return 1;
+    return na > nb ? 1 : -1;
   }
   return 0;
 }

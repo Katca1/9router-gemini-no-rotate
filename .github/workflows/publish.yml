@@ -27,15 +27,10 @@ jobs:
       - name: Upgrade npm
         run: npm install -g npm@latest && npm --version
 
-      - name: Install app dependencies
-        run: npm install --no-audit --no-fund
-
-      - name: Install CLI dependencies
-        run: npm install --prefix cli --no-audit --no-fund
-
-      - name: Build CLI package
-        run: npm --prefix cli run build
-
+      # Must run BEFORE the build: build-cli.js copies cli/package.json's version
+      # into the app package.json, which is what the dashboard version/update
+      # notification compares against npm.
+      #
       # Override with a repository variable NPM_PACKAGE (Settings → Secrets and
       # variables → Actions → Variables) if you want a different published name.
       # Unscoped by default so publishing never depends on an npm scope existing.
@@ -47,8 +42,19 @@ jobs:
           PKG="${NPM_PACKAGE:-9router-katca1}"
           BASE_VERSION=$(node -p "require('./package.json').version.split('-')[0]")
           npm pkg set name="$PKG"
+          npm pkg set repository.type="git"
+          npm pkg set repository.url="git+https://github.com/Katca1/9router-gemini-no-rotate.git"
           npm pkg set version="${BASE_VERSION}-katca1.${GITHUB_RUN_NUMBER}"
           echo "Publishing $PKG@$(node -p "require('./package.json').version")"
+
+      - name: Install app dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install CLI dependencies
+        run: npm install --prefix cli --no-audit --no-fund
+
+      - name: Build CLI package
+        run: npm --prefix cli run build
 
       # When a Trusted Publisher is configured, npm CLI uses OIDC and ignores the
       # token. NPM_TOKEN is only needed for the very first bootstrap publish,
