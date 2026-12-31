@@ -44,6 +44,8 @@ jobs:
           npm pkg set name="$PKG"
           npm pkg set repository.type="git"
           npm pkg set repository.url="git+https://github.com/Katca1/9router-gemini-no-rotate.git"
+          npm pkg set homepage="https://github.com/Katca1/9router-gemini-no-rotate#readme"
+          npm pkg set bugs.url="https://github.com/Katca1/9router-gemini-no-rotate/issues"
           npm pkg set version="${BASE_VERSION}-katca1.${GITHUB_RUN_NUMBER}"
           echo "Publishing $PKG@$(node -p "require('./package.json').version")"
 
